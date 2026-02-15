@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tanay Jeopardy 🎮</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  color: white;
+  text-align: center;
+}
+
+h1 {
+  margin: 20px 0;
+  font-size: 2.5em;
+}
+
+#score {
+  font-size: 1.5em;
+  margin-bottom: 15px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  max-width: 1100px;
+  margin: 0 auto 30px;
+  padding: 10px;
+}
+
+.category {
+  background: #1f4068;
+  padding: 15px;
+  font-weight: bold;
+}
+
+.tile {
+  background: #16213e;
+  padding: 30px 0;
+  font-size: 1.5em;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.tile:hover {
+  background: #0f3460;
+}
+
+.tile.used {
+  background: #111;
+  cursor: default;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.modal-content {
+  max-width: 700px;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 10px;
+  font-size: 1em;
+  cursor: pointer;
+  border: none;
+  border-radius: 8px;
+}
+
+.correct { background: #28a745; color: white; }
+.wrong { background: #dc3545; color: white; }
+.close { background: #555; color: white; }
+</style>
+</head>
+
+<body>
+
+<h1>🔥 Tanay Jeopardy 🔥</h1>
+<div id="score">Score: 0</div>
+
+<div class="board" id="board"></div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h2 id="question"></h2>
+    <p id="answer" style="display:none;"></p>
+    <div id="buttons"></div>
+  </div>
+</div>
+
+<script>
+let score = 0;
+
+const categories = [
+  {
+    name: "About Tanay",
+    questions: [
+      { value: 100, q: "Tanay's favorite food?", a: "Pasta" },
+      { value: 200, q: "Tanay's biggest pet peeve?", a: "" },
+      { value: 300, q: "Tanay’s dream destination?", a: "Somewhere elite." },
+      { value: 400, q: "Tanay’s hidden talent?", a: "Lowkey genius energy." },
+      { value: 500, q: "What motivates Tanay the most?", a: "Winning." }
+    ]
+  },
+  {
+    name: "Friends",
+    questions: [
+      { value: 100, q: "Tanay’s closest friend?", a: "You know who." },
+      { value: 200, q: "Who makes Tanay laugh the most?", a: "The chaotic one." },
+      { value: 300, q: "Tanay is the ___ friend.", a: "Main character." },
+      { value: 400, q: "Who would Tanay call at 3AM?", a: "The real one." },
+      { value: 500, q: "Tanay’s friend group nickname?", a: "Iconic." }
+    ]
+  },
+  {
+    name: "Random Facts",
+    questions: [
+      { value: 100, q: "Tanay prefers morning or night?", a: "Night." },
+      { value: 200, q: "Favorite genre of music?", a: "Depends on mood." },
+      { value: 300, q: "Tanay’s go-to outfit vibe?", a: "Clean." },
+      { value: 400, q: "Favorite social media app?", a: "You know." },
+      { value: 500, q: "One word to describe Tanay?", a: "Unmatched." }
+    ]
+  },
+  {
+    name: "Would Tanay Rather",
+    questions: [
+      { value: 100, q: "Beach or mountains?", a: "Beach." },
+      { value: 200, q: "Text or call?", a: "Text." },
+      { value: 300, q: "Netflix or party?", a: "Depends." },
+      { value: 400, q: "Fame or wealth?", a: "Wealth." },
+      { value: 500, q: "Love or success?", a: "Success (for now)." }
+    ]
+  },
+  {
+    name: "Wild Card",
+    questions: [
+      { value: 100, q: "Tanay’s biggest flex?", a: "Himself." },
+      { value: 200, q: "Biggest fear?", a: "Cockroaches." },
+      { value: 300, q: "If Tanay had a superpower?", a: "Mind reading." },
+      { value: 400, q: "Future millionaire?", a: "Obviously yes." },
+      { value: 500, q: "Is Tanay elite?", a: "Correct answer: Yes." }
+    ]
+  }
+];
+
+const board = document.getElementById("board");
+
+categories.forEach(category => {
+  const catDiv = document.createElement("div");
+  catDiv.classList.add("category");
+  catDiv.innerText = category.name;
+  board.appendChild(catDiv);
+});
+
+for (let i = 0; i < 5; i++) {
+  categories.forEach((category, catIndex) => {
+    const tile = document.createElement("div");
+    tile.classList.add("tile");
+    tile.innerText = category.questions[i].value;
+
+    tile.onclick = () => openQuestion(tile, catIndex, i);
+
+    board.appendChild(tile);
+  });
+}
+
+function openQuestion(tile, catIndex, qIndex) {
+  if (tile.classList.contains("used")) return;
+
+  const modal = document.getElementById("modal");
+  const question = document.getElementById("question");
+  const answer = document.getElementById("answer");
+  const buttons = document.getElementById("buttons");
+
+  const qData = categories[catIndex].questions[qIndex];
+
+  question.innerText = qData.q;
+  answer.innerText = "Answer: " + qData.a;
+  answer.style.display = "none";
+
+  buttons.innerHTML = `
+    <button onclick="showAnswer()">Show Answer</button>
+    <button class="correct" onclick="updateScore(${qData.value})">Correct</button>
+    <button class="wrong" onclick="updateScore(-${qData.value})">Wrong</button>
+    <button class="close" onclick="closeModal()">Close</button>
+  `;
+
+  modal.style.display = "flex";
+  tile.classList.add("used");
+}
+
+function showAnswer() {
+  document.getElementById("answer").style.display = "block";
+}
+
+function updateScore(points) {
+  score += points;
+  document.getElementById("score").innerText = "Score: " + score;
+  closeModal();
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+</script>
+
+</body>
+</html>
